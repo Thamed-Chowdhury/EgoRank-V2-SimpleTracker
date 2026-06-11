@@ -79,8 +79,40 @@ identical weights, so the difference isolates the language signal exactly).
 ² *Unconditioned baseline* = the original backbone checkpoint EgoRank V2 was
 warm-started from (no text pathway at all).
 
-The exact released submission and per-scene metrics are in
-[`results/seed_21/`](results/seed_21/).
+### Per-scene analysis of the language gain
+
+The experiment's published with-language / no-language evaluation pair of this same
+checkpoint (an earlier stochastic inference draw; the raw JSONs ship in
+[`results/ablation/`](results/ablation/)) gives ADE@6s = **2.430 m vs 2.587 m**
+(**ΔADE = +0.157 m, 6.1 %**), and shows the gain **growing with horizon** — the
+signature of language resolving *route choice*:
+
+| Horizon | Without language | With language | ΔADE (gain) |
+|---|---|---|---|
+| 2 s | 0.580 m | 0.570 m | +0.010 m (+1.7 %) |
+| 4 s | 1.418 m | 1.359 m | +0.059 m (+4.2 %) |
+| **6 s** | **2.587 m** | **2.430 m** | **+0.157 m (+6.1 %)** |
+| FDE @ 6 s | 6.167 m | 5.730 m | +0.437 m (+7.1 %) |
+
+Nine of eleven metrics improve with language (miss rate −0.073, speed error
+−0.042 m/step, off-yaw −15.2 %); the exceptions are final heading error (+0.017 rad)
+and off-road rate (0 % → 2 %). Per scene (ADE @ 6 s):
+
+| Per-scene effect | Scenes | Total ΔADE |
+|---|---|---|
+| Language **helped** (Δ > +0.01 m) | **75** | +74.2 m |
+| Language **hurt** (Δ < −0.01 m) | 70 | −50.7 m |
+| Unchanged | 5 | ≈ 0 |
+| **Net over 150 scenes** | 150 | **+23.5 m (+0.157 m/scene)** |
+
+Half the test set improves, and wins are systematically larger than losses (mean win
++0.99 m vs mean loss −0.72 m). The largest win is a corrected route choice
+(7.56 m → 0.90 m, Δ +6.66 m); the worst regression (0.45 m → 3.61 m) is a scene whose
+unconditioned top mode was already correct.
+
+The exact released submission and per-scene metrics of the deterministic configuration
+are in [`results/seed_21/`](results/seed_21/); the with/without-language evaluation pair
+used for the analysis above is in [`results/ablation/`](results/ablation/).
 
 ---
 
@@ -254,6 +286,15 @@ straight scenes the residual barely moves the ranking (short-horizon accuracy is
 preserved); on turn / lane-change scenes it shifts the encoding so the EgoRank head
 re-ranks the instructed mode above the straight-ahead default — improving the
 end-of-horizon geometry while keeping every waypoint on-road.
+
+**Architecture lineage (MLP vs attention, to avoid confusion):** the *confidence head*
+of the released checkpoint is **attention-based** — a 2-layer pre-LN `TransformerEncoder`
+(`d_model` 128, 4 heads) over the ten 313-d cluster tokens (verify:
+`decoder.transformer.layers.{0,1}.self_attn.*` in `checkpoint/best.tar`). The "MLP" in
+the warm-start lineage refers to **Stage-1 only**: the non-ego pretraining checkpoint
+used PGP's original ~40 k-param MLP head, which was discarded when Stage-2 trained the
+~330 k-param attention reranker that this model fine-tunes. The only MLP in the deployed
+decoder is the standard PGP *trajectory generator* (165 → 128 → 24).
 
 ---
 
