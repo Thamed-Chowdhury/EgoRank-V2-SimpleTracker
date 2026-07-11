@@ -9,7 +9,6 @@
 [![Dataset](https://img.shields.io/badge/dataset-nuScenes%20v1.0--test-blue)](https://www.nuscenes.org/)
 [![Challenge](https://img.shields.io/badge/challenge-doScenes-green)](https://arxiv.org/abs/2412.05893)
 [![Backbone](https://img.shields.io/badge/backbone-PGP-purple)](https://arxiv.org/abs/2106.15004)
-[![Reproducible](https://img.shields.io/badge/inference-deterministic%20%2F%20bit--for--bit-success)]()
 
 </div>
 
